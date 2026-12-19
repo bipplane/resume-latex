@@ -531,6 +531,18 @@ arr/.style={{Latex[length=2mm]}-{Latex[length=2mm]},semithick}
 \section{Technical choices and trade-offs}
 CRAG's design combines course-grounded assistance with explicit evidence checks and verification. The following technical choices (TC1--TC4) explain the rationale for this design, its trade-offs, and areas for future evaluation or improvement.
 
+\section{Passwordless authentictation}
+CRAG adopts a passwordless authentication architecture to minimise the storage of sensitive authentication credentials while maintaining consistent student identification across interaction channels. Conventional password-based authentication would introduce additional responsibilities surrounding password storage, credential recovery and protection against credential reuse.
+
+When an instructor uploads the list of course consent records, student accounts are automatically provisioned, with matriculation numbers used as identifiers. Authentication is performed through single-use verification codes (OTPs) delivered to the institutional email addresses recorded in the consent forms, as a means of additional identity verification without the need for passwords.
+
+It should be noted that email-based authentication introduces a dependency on email delivery infrastructure and the security of students' institutional email accounts. It also introduces additional authentication latency.
+
+Each student is assigned an internal Universally Unique Identifier (UUID), which is mapped to a separate pseudonymous identifier for analysis across web and Discord interactions. Though this reduces direct exposure of personal identifiers within research records, it does not guarantee anonymity as conversational content could contain identifiable records.
+
+Given the bounded population of enrolled students in the courses used for pilot testing, this approach was selected to balance between authentication security, complexity to implement, and research data protection.
+
+
 \begin{enumerate}[label=\textbf{TC\arabic*.}]
 \item \textbf{Bounded corrective retrieval:}  Compared with a basic RAG workflow, which only retrieves sources once for a question, CRAG can search sources multiple times to address different parts of a question. If the retrieved sources provide weak coverage, CRAG is able to revise its search and retrieve additional material before answering. These steps aim to produce better-supported answers, but require more model calls and may increase response time. Further evaluation will look to tighten this bound to balance both coverage and response time, and measure whether additional retrievals noticeably improve answer quality.
 
