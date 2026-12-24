@@ -262,7 +262,7 @@
  \renewcommand\tab[1][10mm]{\hspace*{#1}}
 
 % \newcommand{\projecttype}{B.Comp. Dissertation}
-\newcommand{\projecttype}{CP4101 Continual Assessment Report}
+\newcommand{\projecttype}{CP4101 Final Report}
 \newcommand{\authorname}{Ryan Chen Rui Yang\\A0272246E}
 \newcommand{\projecttitle}{CRAG: An Instructor-Governed, Course-Grounded RAG Platform for AI Teaching Assistants in Higher Education}
 \newcommand{\academicyear}{2026/2027}
@@ -542,7 +542,17 @@ arr/.style={{Latex[length=2mm]}-{Latex[length=2mm]},semithick}
 \end{figure}
 
 \section{Technical choices and trade-offs}
-CRAG's design combines course-grounded assistance with explicit evidence checks and verification. The following technical choices (TC1--TC4) explain the rationale for this design, its trade-offs, and areas for future evaluation or improvement.
+CRAG's design combines course-grounded assistance with explicit evidence checks and verification. The following technical choices (TC1--TC4) explain the rationale for this design, its trade-offs, and areas for future evaluation or improvement. 
+THIS STATEMENT IS OLD, SHOULD BE REMOVED.
+
+\section{LLM-as-a-judge for response verification}
+Standard RAG pipelines often rely on a single retrieval pass and heuristic similarity thresholds (such as cosine similarity) to pick relevant context. These often fail to determine whether the retrieved passages actually contain enough evidence to answer multi-part queries. In casual chatbots, hallucinated citations or links tend to be just a minor annoyance. In academic settings, however, this (also known as citation laundering) carries severe consequences and undermines academic credibility.
+
+Catching these failures requires verifying two things: whether retrieved sources contain enough evidence, and whether the final answer is grounded in these sources. The nature of CRAG requires both of these to be handled in real-time, and this is not something that traditional verification methods can accomplish. Deterministic code checks can confirm whether a citation exists, but fall short in verifying if the text supports a claim; human reviewers can semantically check answers, but this is considered `expensive' and also infeasible to conduct in real-time.
+
+CRAG solves this with an LLM-as-a-judge that checks meaning at two points in the pipeline. Before generating a response, the LLM judge parses the retrieved passages to verify that they contain sufficient evidence to answer the query. After the answer is generated, a model-assisted attribution reviewer verifies each claim against its cited sources.
+
+This extra checking comes at the cost of increased model calls, which potentially increases response latency. Moreover, it is still possible for occasional errors to slip past the checks due to the probabilistic nature of LLMs. Future evaluation will focus on two areas: measuring judge error rates (cases where the judge approves an unsupported claim versus cases where CRAG refuses to answer due to overly strict attribution checks), and tuning retrieval thresholds to optimise the balance between extra retrieval passes against response latency.
 
 \section{Passwordless authentictation}
 CRAG adopts a passwordless authentication architecture to minimise the storage of sensitive authentication credentials while maintaining consistent student identification across interaction channels. Conventional password-based authentication would introduce additional responsibilities surrounding password storage, credential recovery and protection against credential reuse.
@@ -557,11 +567,7 @@ Given the bounded population of enrolled students in the courses used for pilot 
 
 
 \begin{enumerate}[label=\textbf{TC\arabic*.}]
-\item \textbf{Bounded corrective retrieval:}  Compared with a basic RAG workflow, which only retrieves sources once for a question, CRAG can search sources multiple times to address different parts of a question. If the retrieved sources provide weak coverage, CRAG is able to revise its search and retrieve additional material before answering. These steps aim to produce better-supported answers, but require more model calls and may increase response time. Further evaluation will look to tighten this bound to balance both coverage and response time, and measure whether additional retrievals noticeably improve answer quality.
-
 \item \textbf{Reuse within instructor-approved scope:} When a student asks a question, CRAG will reuse an approved response if the question matches the original wording or any other alternative words explicitly approved by the instructor. This prevents answer reuse based on a simple similarity threshold, which could match questions with different meanings. However, it limits the reuse to questions within the scope of instructor approval, and as such, may miss other valid paraphrases. Reviewing inappropriate reuse and missed matches could possibly help determine whether this approach needs refinement.
-
-\item \textbf{Attribution review before citation rendering:} A link to a source does not necessarily mean the source supports the answer. Thus, CRAG conducts a model-assisted attribution review to assess claims against cited sources. This requires additional model calls, and the review may still make mistakes. The evaluation of falsely accepting unsupported claims and cases where CRAG declines to answer due to attribution failure could help improve this check.
 
 \item \textbf{Optional external search beyond course scope:} When course materials do not provide sufficient evidence to answer a question, CRAG returns an evidence-limited response, with an option for the student to request external clarification. This encourages further exploration and allows students to learn things beyond the course material within the platform itself. However, this comes with the downside of unreliability and potential conflict of information with the existing course material. As such, CRAG will clearly label these sources and their information as external. Student feedback and feature uptake will help assess its usefulness.
 \end{enumerate}
